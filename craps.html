@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Craps - Mobile Friendly</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* Desktop Layout */
+        .main-layout {
+            display: flex;
+            height: 100vh;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .history-panel {
+            width: 200px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mobile Responsive Adjustments */
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+            }
+            .main-layout {
+                flex-direction: column;
+                height: auto;
+                padding: 5px;
+            }
+            .history-panel {
+                width: 100%;
+                height: 200px;
+                order: 2; /* Move history below game on mobile */
+            }
+            .game-area {
+                order: 1;
+            }
+            .field-box {
+                display: none; /* User requested: Remove field bet for mobile */
+            }
+            .table-layout {
+                grid-template-columns: 1fr !important; /* Stack betting areas */
+            }
+            .stats {
+                gap: 10px !important;
+                font-size: 0.85em !important;
+            }
+            .header h1 {
+                font-size: 1.1em !important;
+            }
+            .chip {
+                width: 35px !important;
+                height: 35px !important;
+            }
+            .controls {
+                gap: 5px !important;
+            }
+            button {
+                padding: 6px 10px !important;
+                font-size: 0.8em !important;
+            }
+        }
+
+        .history-panel h3 {
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 0.85em;
+        }
+
+        .history-item {
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .history-item .top-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .history-item .roll { font-weight: bold; }
+        .history-item .balance { color: #ffd700; font-size: 0.85em; }
+        .history-item .win { color: #00ff00; }
+        .history-item .lose { color: #ff4444; }
+        .history-item .neutral { color: #aaa; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .header h1 { color: #ffd700; font-size: 1.4em; margin: 0; }
+        .stats { display: flex; gap: 20px; font-size: 0.95em; }
+        .stat span { color: #ffd700; font-weight: bold; }
+
+        .help-btn {
+            background: #4a90d9;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .craps-table {
+            flex: 1;
+            background: #0d5c2e;
+            border: 6px solid #8b4513;
+            border-radius: 15px;
+            padding: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5), inset 0 0 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .point-puck-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+
+        .puck {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.9em;
+            border: 3px solid #333;
+        }
+
+        .puck.off { background: linear-gradient(135deg, #222, #000); color: white; }
+        .puck.on { background: linear-gradient(135deg, #fff, #ddd); color: #000; border-color: #000; }
+
+        .point-numbers { display: flex; gap: 8px; }
+        .point-number {
+            width: 40px; height: 40px;
+            background: rgba(139,0,0,0.4); border: 2px solid #ff6347;
+            border-radius: 6px; display: flex; justify-content: center; align-items: center;
+            font-weight: bold;
+        }
+        .point-number.active { background: #ffd700; color: #000; box-shadow: 0 0 15px rgba(255,215,0,0.8); transform: scale(1.1); }
+
+        .table-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
+        .left-bets, .right-bets { display: flex; flex-direction: column; gap: 8px; }
+        .bet-row { display: flex; gap: 8px; }
+        .bet-box {
+            flex: 1; background: rgba(0,0,0,0.2); border: 2px solid #ffd700;
+            border-radius: 6px; padding: 8px 5px; text-align: center; cursor: pointer;
+        }
+        .bet-box.has-bet { border-color: #00ff00; box-shadow: 0 0 8px rgba(0,255,0,0.5); }
+        .bet-box.below-min { border-color: #ff6600; animation: pulse-warning 1s infinite; }
+
+        @keyframes pulse-warning {
+            0%, 100% { box-shadow: 0 0 8px rgba(255,102,0,0.7); }
+            50% { box-shadow: 0 0 15px rgba(255,102,0,1); }
+        }
+
+        .bet-box .name { font-weight: bold; font-size: 0.85em; }
+        .bet-box .odds { font-size: 0.7em; color: #aaa; }
+        .bet-box .current-bet { font-size: 0.75em; color: #00ff00; margin-top: 2px; }
+
+        .field-box { background: rgba(75,0,130,0.3); border-color: #9370db; padding: 10px; }
+        .field-numbers { font-size: 0.9em; font-weight: bold; letter-spacing: 2px; }
+
+        .dice-controls {
+            display: flex; align-items: center; justify-content: center; gap: 15px;
+            padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-top: 8px;
+        }
+
+        .die {
+            width: 50px; height: 50px; background: white; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 2em; font-weight: bold; color: #333;
+        }
+
+        .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        button { border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .roll-btn { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #333; }
+        .shortcut-btn { background: linear-gradient(135deg, #ff6347, #ff4500); color: white; }
+        .pass-shortcut { background: linear-gradient(135deg, #00aa00, #008800) !important; }
+        .max-odds-btn { background: linear-gradient(135deg, #4a90d9, #357abd); color: white; }
+        .clear-btn { background: #dc3545; color: white; }
+
+        .chip-selector { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; }
+        .chip {
+            width: 40px; height: 40px; border-radius: 50%; display: flex;
+            justify-content: center; align-items: center; font-weight: bold;
+            font-size: 0.75em; cursor: pointer; border: 2px dashed rgba(255,255,255,0.5);
+        }
+        .chip.selected { transform: scale(1.15); box-shadow: 0 0 15px rgba(255,255,255,0.5); }
+        .chip-1 { background: #fff; color: #333; }
+        .chip-5 { background: #ff0000; color: white; }
+        .chip-25 { background: #00aa00; color: white; }
+        .chip-100 { background: #000; color: white; }
+
+        .message-area {
+            background: rgba(0,0,0,0.5); padding: 8px; border-radius: 6px;
+            text-align: center; font-size: 0.9em; margin-top: 8px;
+        }
+        .message-area.win { color: #00ff00; }
+        .message-area.lose { color: #ff4444; }
+
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: linear-gradient(135deg, #0d5c2e, #0a4a24); border: 4px solid #ffd700;
+            border-radius: 15px; padding: 25px; text-align: center; max-width: 90%; max-height: 80vh; overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-layout">
+        <div class="game-area">
+            <div class="header">
+                <h1>CRAPS</h1>
+                <div class="stats">
+                    <div class="stat">Balance: $<span id="balance">1000</span></div>
+                    <div class="stat">Bet: $<span id="total-bet">0</span></div>
+                </div>
+                <button class="help-btn" id="help-btn">?</button>
+            </div>
+
+            <div class="craps-table">
+                <div class="point-puck-area">
+                    <div class="puck off" id="puck">OFF</div>
+                    <div class="point-numbers">
+                        <div class="point-number" data-point="4">4</div>
+                        <div class="point-number" data-point="5">5</div>
+                        <div class="point-number" data-point="6">6</div>
+                        <div class="point-number" data-point="8">8</div>
+                        <div class="point-number" data-point="9">9</div>
+                        <div class="point-number" data-point="10">10</div>
+                    </div>
+                </div>
+
+                <div class="chip-selector">
+                    <div class="chip chip-1" data-value="1">$1</div>
+                    <div class="chip chip-5 selected" data-value="5">$5</div>
+                    <div class="chip chip-25" data-value="25">$25</div>
+                    <div class="chip chip-100" data-value="100">$100</div>
+                </div>
+
+                <div class="table-layout">
+                    <div class="left-bets">
+                        <div class="bet-row">
+                            <div class="bet-box" data-bet="pass">
+                                <div class="name">PASS LINE</div>
+                                <div class="odds">1:1</div>
+                                <div class="current-bet" id="pass-bet"></div>
+                            </div>
+                            <div class="bet-box" data-bet="dont-pass">
+                                <div class="name">DON'T PASS</div>
+                                <div class="odds">1:1</div>
+                                <div class="current-bet" id="dont-pass-bet"></div>
+                            </div>
+                        </div>
+                        <div class="bet-row">
+                            <div class="bet-box" data-bet="come">
+                                <div class="name">COME</div>
+                                <div class="current-bet" id="come-bet"></div>
+                            </div>
+                            <div class="bet-box" data-bet="dont-come">
+                                <div class="name">D. COME</div>
+                                <div class="current-bet" id="dont-come-bet"></div>
+                            </div>
+                        </div>
+                        <div class="bet-box field-box" data-bet="field">
+                            <div class="name">FIELD</div>
+                            <div class="field-numbers">2 3 4 9 10 11 12</div>
+                            <div class="current-bet" id="field-bet"></div>
+                        </div>
+                    </div>
+                    <div class="right-bets">
+                        <div class="bet-row">
+                            <div class="bet-box" data-bet="place-6">
+                                <div class="name">PLACE 6</div>
+                                <div class="odds">7:6</div>
+                                <div class="current-bet" id="place-6-bet"></div>
+                            </div>
+                            <div class="bet-box" data-bet="place-8">
+                                <div class="name">PLACE 8</div>
+                                <div class="odds">7:6</div>
+                                <div class="current-bet" id="place-8-bet"></div>
+                            </div>
+                        </div>
+                        <div class="bet-row">
+                            <div class="bet-box" data-bet="place-5">
+                                <div class="name">PLACE 5</div>
+                                <div class="current-bet" id="place-5-bet"></div>
+                            </div>
+                            <div class="bet-box" data-bet="place-9">
+                                <div class="name">PLACE 9</div>
+                                <div class="current-bet" id="place-9-bet"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dice-controls">
+                    <div class="die" id="die1">?</div>
+                    <div class="die" id="die2">?</div>
+                    <div class="controls">
+                        <button class="roll-btn" id="roll-btn">ROLL</button>
+                        <button class="shortcut-btn pass-shortcut" id="pass-min-btn">Pass ($15)</button>
+                        <button class="shortcut-btn" id="place-6-btn">6 ($18)</button>
+                        <button class="shortcut-btn" id="place-8-btn">8 ($18)</button>
+                        <button class="clear-btn" id="clear-btn">Clear</button>
+                    </div>
+                </div>
+
+                <div class="message-area" id="message">Place bets and roll!</div>
+            </div>
+        </div>
+
+        <div class="history-panel">
+            <h3>History</h3>
+            <div class="history-list" id="history-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let balance = 1000;
+        let selectedChip = 5;
+        let point = null;
+        const TABLE_MIN = 15;
+
+        let bets = {
+            pass: 0, 'dont-pass': 0, come: 0, 'dont-come': 0,
+            field: 0, 'place-5': 0, 'place-6': 0, 'place-8': 0, 'place-9': 0
+        };
+
+        const balanceEl = document.getElementById('balance');
+        const totalBetEl = document.getElementById('total-bet');
+        const puckEl = document.getElementById('puck');
+        const messageEl = document.getElementById('message');
+        const rollBtn = document.getElementById('roll-btn');
+
+        // Selection Logic
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+                chip.classList.add('selected');
+                selectedChip = parseInt(chip.dataset.value);
+            });
+        });
+
+        document.querySelectorAll('.bet-box').forEach(box => {
+            box.addEventListener('click', () => {
+                if (balance < selectedChip) return;
+                bets[box.dataset.bet] += selectedChip;
+                balance -= selectedChip;
+                updateDisplay();
+            });
+        });
+
+        // Pass Line Shortcut
+        document.getElementById('pass-min-btn').addEventListener('click', () => {
+            if (balance < TABLE_MIN) {
+                showMessage("Need $15 balance", "lose");
+                return;
+            }
+            bets.pass += TABLE_MIN;
+            balance -= TABLE_MIN;
+            updateDisplay();
+            showMessage("Placed $15 on Pass Line");
+        });
+
+        function updateDisplay() {
+            balanceEl.textContent = balance;
+            let total = Object.values(bets).reduce((a, b) => a + b, 0);
+            totalBetEl.textContent = total;
+
+            for (const [bet, amount] of Object.entries(bets)) {
+                const el = document.getElementById(`${bet}-bet`);
+                if (el) el.textContent = amount > 0 ? `$${amount}` : '';
+            }
+
+            if (point === null) {
+                puckEl.textContent = 'OFF'; puckEl.className = 'puck off';
+                document.querySelectorAll('.point-number').forEach(el => el.classList.remove('active'));
+            } else {
+                puckEl.textContent = 'ON'; puckEl.className = 'puck on';
+                document.querySelectorAll('.point-number').forEach(el => {
+                    el.classList.toggle('active', parseInt(el.dataset.point) === point);
+                });
+            }
+        }
+
+        function roll() {
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            const total = d1 + d2;
+            
+            document.getElementById('die1').textContent = d1;
+            document.getElementById('die2').textContent = d2;
+
+            processRoll(total);
+        }
+
+        function processRoll(total) {
+            let win = 0;
+            let msg = `Rolled ${total}. `;
+
+            if (point === null) {
+                if ([7, 11].includes(total)) {
+                    win += bets.pass * 2;
+                    bets.pass = 0;
+                    msg += "Pass Wins!";
+                } else if ([2, 3, 12].includes(total)) {
+                    bets.pass = 0;
+                    msg += "Craps! Pass Loses.";
+                } else {
+                    point = total;
+                    msg += `Point is ${point}`;
+                }
+            } else {
+                if (total === point) {
+                    win += bets.pass * 2;
+                    bets.pass = 0;
+                    point = null;
+                    msg += "Point Hit! Pass Wins!";
+                } else if (total === 7) {
+                    bets = { pass: 0, 'dont-pass': 0, come: 0, 'dont-come': 0, field: 0, 'place-5': 0, 'place-6': 0, 'place-8': 0, 'place-9': 0 };
+                    point = null;
+                    msg += "Seven Out! Table Cleared.";
+                }
+            }
+
+            balance += win;
+            showMessage(msg);
+            updateDisplay();
+        }
+
+        function showMessage(msg, type = '') {
+            messageEl.textContent = msg;
+            messageEl.className = 'message-area ' + type;
+        }
+
+        rollBtn.addEventListener('click', roll);
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            for (let b in bets) { balance += bets[b]; bets[b] = 0; }
+            updateDisplay();
+        });
+
+        document.getElementById('place-6-btn').addEventListener('click', () => {
+            if (balance < 18) return; bets['place-6'] += 18; balance -= 18; updateDisplay();
+        });
+        document.getElementById('place-8-btn').addEventListener('click', () => {
+            if (balance < 18) return; bets['place-8'] += 18; balance -= 18; updateDisplay();
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>
